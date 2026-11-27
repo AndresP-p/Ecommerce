@@ -69,13 +69,23 @@ class CheckoutContent extends StatelessWidget {
               const SizedBox(height: 24),
             ],
             if (outcome != null) ...[
+              if (outcome.state == CheckoutState.confirmed &&
+                  outcome.receipt!.orderState != 'cancel') ...[
+                Icon(
+                  Icons.check_circle_rounded,
+                  size: 64,
+                  color: const Color(0xff2e7d32),
+                  semanticLabel: 'Pedido realizado',
+                ),
+                const SizedBox(height: 12),
+              ],
               Text(switch (outcome.state) {
                 CheckoutState.pending => 'Pedido pendiente',
                 CheckoutState.rejected => 'Pedido no confirmado',
                 CheckoutState.confirmed =>
                   outcome.receipt!.orderState == 'cancel'
                       ? 'Pedido cancelado'
-                      : 'Pedido confirmado',
+                      : '¡Pedido realizado!',
               }, style: theme.textTheme.headlineSmall),
               const SizedBox(height: 12),
               if (outcome.receipt case final receipt?) ...[

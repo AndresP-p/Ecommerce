@@ -104,6 +104,9 @@ void main() {
       expect(preparations, 1);
       expect(find.text('Confirmar pedido'), findsOneWidget);
       await tester.tap(find.text('Confirmar pedido'));
+      await tester.pumpAndSettle();
+      expect(find.text('¿Confirmar tu pedido?'), findsOneWidget);
+      await tester.tap(find.text('Confirmar y pagar'));
       await tester.pump();
       gateway.sent.complete(
         const CheckoutOutcome(
@@ -113,8 +116,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Pedido confirmado'), findsOneWidget);
-      await tester.tap(find.text('Volver al carrito'));
+      expect(find.text('¡Pedido realizado!'), findsOneWidget);
+      await tester.tap(find.text('Seguir comprando'));
       await tester.pumpAndSettle();
       expect(find.text('Tu carrito está vacío.'), findsOneWidget);
       expect(store.saved, isNull);
@@ -172,10 +175,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('23.00 USD'), findsOneWidget);
       await tester.tap(find.text('Confirmar pedido'));
-      await tester.pump();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirmar y pagar'));
+      await tester.pump(const Duration(milliseconds: 400));
       expect(gateway.confirmations, 1);
       expect(
-        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Procesando…'),
+            )
+            .onPressed,
         isNull,
       );
       gateway.sent.complete(
@@ -183,7 +192,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Pedido pendiente'), findsOneWidget);
-      expect(find.text('Pedido confirmado'), findsNothing);
+      expect(find.text('¡Pedido realizado!'), findsNothing);
       expect(store.saved, isNotNull);
       await tester.tap(find.text('Comprobar pedido'));
       await tester.pumpAndSettle();

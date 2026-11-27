@@ -8,6 +8,7 @@ import '../../domain/payment_method.dart';
 import '../../../cart/domain/cart.dart';
 import '../widgets/checkout_content.dart';
 import '../../../../shared/presentation/app_motion.dart';
+import '../../../../shared/presentation/confirm_dialog.dart';
 
 final class CheckoutCompletion {
   CheckoutCompletion(this.receipt, List<CheckoutLine> lines)
@@ -84,7 +85,38 @@ class _CheckoutPageState extends State<CheckoutPage> {
     }
   });
 
-  Future<void> _confirm() => _run(() async {
+  Future<void> _confirm() async {
+    final quote = _quote;
+    if (quote == null || _busy || !await _askToPay(quote)) return;
+    await _submit();
+  }
+
+  Future<bool> _askToPay(CheckoutQuote quote) {
+    final units = _lines.fold<int>(0, (sum, line) => sum + line.quantity);
+    final total = '${quote.total.toStringAsFixed(quote.precision)} ${quote.currency}';
+    return confirmAction(
+      context,
+      title: '¿Confirmar tu pedido?',
+      message: 'Al confirmar, el pedido se registra y no podrás cambiarlo desde la app.',
+      details: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('$units ${units == 1 ? 'unidad' : 'unidades'} · ${_paymentMethod.title}'),
+          const SizedBox(height: 8),
+          Text(
+            'Total: $total',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+      cancelLabel: 'Seguir revisando',
+      confirmLabel: 'Confirmar y pagar',
+    );
+  }
+
+  Future<void> _submit() => _run(() async {
     final quote = _quote;
     if (quote == null) return;
     _outcome = await widget.confirmation.confirm(widget.session, _lines, quote);
@@ -178,7 +210,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
   (String, Future<void> Function()) get _action {
     if (_error != null) return ('Volver a comprobar', _load);
     if (_outcome?.state == CheckoutState.confirmed) {
-      return ('Volver al carrito', _finish);
+      return ('Seguir comprando', _finish);
     }
     if (_outcome?.state == CheckoutState.rejected) {
       return ('Revisar carrito', _finish);
