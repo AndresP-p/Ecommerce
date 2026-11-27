@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../application/buyer_profile.dart';
 import '../widgets/profile_photo.dart';
 import '../widgets/delivery_address.dart';
+import '../../../../shared/presentation/confirm_dialog.dart';
 import '../../../../shared/presentation/section_panel.dart';
 
 class AccountPage extends StatefulWidget {
@@ -37,6 +38,18 @@ class AccountPage extends StatefulWidget {
 }
 
 class _AccountPageState extends State<AccountPage> {
+  Future<void> _confirmSignOut(VoidCallback signOut) async {
+    final accepted = await confirmAction(
+      context,
+      title: '¿Cerrar sesión?',
+      message:
+          'Tu carrito queda guardado. Para comprar o ver tus pedidos tendrás que iniciar sesión de nuevo.',
+      confirmLabel: 'Cerrar sesión',
+      destructive: true,
+    );
+    if (accepted && mounted) signOut();
+  }
+
   Future<BuyerProfile>? _profile;
   final _nameForm = GlobalKey<FormState>();
   bool _editing = false;
@@ -375,14 +388,18 @@ class _AccountPageState extends State<AccountPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         FilledButton.tonal(
-                          onPressed: busy || _saving ? null : onSignOut,
+                          onPressed: busy || _saving
+                              ? null
+                              : () => _confirmSignOut(onSignOut),
                           child: Text(
                             busy ? 'Cerrando sesión…' : 'Cerrar sesión',
                           ),
                         ),
                         const SizedBox(height: 8),
                         OutlinedButton(
-                          onPressed: busy || _saving ? null : onSignOut,
+                          onPressed: busy || _saving
+                              ? null
+                              : () => _confirmSignOut(onSignOut),
                           child: Text(
                             busy
                                 ? 'Cerrando sesión…'
