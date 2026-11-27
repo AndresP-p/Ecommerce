@@ -1,0 +1,28 @@
+[Unit]
+Description=ECommerce API
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+User=ecommerce
+Group=ecommerce
+WorkingDirectory=/opt/ecommerce/current/api
+EnvironmentFile=/etc/ecommerce/api.env
+ExecStart=/usr/bin/dotnet /opt/ecommerce/current/api/ECommerce.WebApi.dll
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/ecommerce
+UMask=0077
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ecommerce-api
+
+[Install]
+WantedBy=multi-user.target

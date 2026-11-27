@@ -1,0 +1,12 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Preparar tienda y celular",
+      "type": "shell",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/deployment/Prepare-PhoneDebug.ps1"],
+      "problemMatcher": []
+    }
+  ]
+}
