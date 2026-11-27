@@ -1,0 +1,11 @@
+.local/
+**/bin/
+**/obj/
+**/.dart_tool/
+**/build/
+**/local.properties
+.idea/
+artifacts/
+**/appsettings.Local.json
+.env
+**/__pycache__/

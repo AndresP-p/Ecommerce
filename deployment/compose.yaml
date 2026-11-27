@@ -1,0 +1,58 @@
+name: ecommerce-mobile-odoo
+
+services:
+  db:
+    image: postgres:17.11-bookworm
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: ecommerce_odoo
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_admin
+    secrets:
+      - postgres_admin
+      - odoo_database
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres-init.sh:/docker-entrypoint-initdb.d/10-odoo-role.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U postgres -d ecommerce_odoo"]
+      # Allow crash recovery after a host power-off; success still marks ready early.
+      start_period: 180s
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks: [data]
+
+  odoo:
+    image: odoo:20.0-20261102
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      HOST: db
+      USER: ecommerce_odoo
+      PASSWORD_FILE: /run/secrets/odoo_database
+    command: [odoo, --config=/run/secrets/odoo_config, "--addons-path=/usr/lib/python3/dist-packages/odoo/addons,/mnt/extra-addons"]
+    secrets:
+      - odoo_database
+      - odoo_config
+    ports:
+      - "127.0.0.1:18069:8069"
+    volumes:
+      - odoo_data:/var/lib/odoo
+      - ../odoo/addons:/mnt/extra-addons:ro
+    networks: [data]
+
+networks:
+  data:
+
+volumes:
+  postgres_data:
+  odoo_data:
+
+secrets:
+  postgres_admin:
+    file: ../.local/postgres-admin.txt
+  odoo_database:
+    file: ../.local/odoo-database.txt
+  odoo_config:
+    file: ../.local/odoo.conf

@@ -1,0 +1,24 @@
+{
+    email __ACME_EMAIL__
+    admin 127.0.0.1:2019
+}
+
+__STORE_DOMAIN__ {
+    header {
+        -Server
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options nosniff
+    }
+
+    @api path __STORE_PATH_BASE__/api/*
+    handle @api {
+        request_body {
+            max_size 65536
+        }
+        reverse_proxy 127.0.0.1:5080
+    }
+
+    handle {
+        respond "No encontrado" 404
+    }
+}

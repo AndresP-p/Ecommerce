@@ -1,0 +1,2 @@
+id,name,model_id,group_id/id,operation,domain
+access_mobile_product_gallery_image,mobile.product.gallery.image,mobile.product.gallery.image,sales_team.group_sale_manager,crud,
