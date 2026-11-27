@@ -6,6 +6,7 @@ import '../features/account/application/session.dart';
 import '../features/account/infrastructure/http_accounts.dart';
 import '../features/orders/application/purchase_confirmation.dart';
 import '../features/orders/application/purchase_intents.dart';
+import '../features/orders/infrastructure/http_card_payments.dart';
 import '../features/orders/infrastructure/http_checkout.dart';
 import '../features/orders/infrastructure/purchase_operation_id.dart';
 import '../features/orders/infrastructure/sqlite_purchase_intents.dart';
@@ -27,6 +28,7 @@ final class PurchaseComposition {
     if (_closed) throw const PurchaseStorageFailure();
     return PurchaseConfirmation(
       checkout: HttpCheckout(client, endpoint),
+      cardPayments: HttpCardPayments(client, endpoint),
       intents: store,
       scope: endpoint.route(['checkout']).resolve('.').toString(),
       buyerId: buyer,

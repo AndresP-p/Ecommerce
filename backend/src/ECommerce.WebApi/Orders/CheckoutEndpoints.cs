@@ -1,6 +1,8 @@
 using ECommerce.Application.Orders;
 using ECommerce.WebApi.Documentation;
 using ECommerce.Domain.Orders;
+using ECommerce.Infrastructure.Odoo;
+using ECommerce.WebApi.Payments;
 namespace ECommerce.WebApi.Orders;
 
 public static class CheckoutEndpoints
@@ -8,7 +10,7 @@ public static class CheckoutEndpoints
     public sealed record QuoteResponse(string Currency, int Precision, decimal Untaxed, decimal Tax, decimal Total, string AcceptanceToken, DateTimeOffset ExpiresAt);
     public sealed record PendingResponse(Guid OperationId, string State);
     public sealed record QuoteRequest(IReadOnlyList<OrderLine> Lines);
-    public sealed record ConfirmRequest(Guid OperationId, IReadOnlyList<OrderLine> Lines, string AcceptanceToken);
+    public sealed record ConfirmRequest(Guid OperationId, IReadOnlyList<OrderLine> Lines, string AcceptanceToken, string? StripeSessionId = null);
 
     public static void MapCheckout(this WebApplication app)
     {
@@ -29,12 +31,19 @@ public static class CheckoutEndpoints
         }).RequireAuthorization().Produces<QuoteResponse>().Document("QuoteOrder", "Calcular importes vigentes sin crear el pedido", 400, 401, 403, 413, 415, 503);
 
         app.MapPost("/api/checkout/confirm", (ConfirmRequest request, CreateOrder useCase,
-            ICurrentBuyer buyer, QuoteAcceptance acceptance, HttpContext context, CancellationToken token) =>
+            ICurrentBuyer buyer, QuoteAcceptance acceptance, QuoteOrder quotes, StripeCheckout stripe, OdooRpc rpc,
+            HttpContext context, CancellationToken token) =>
             SubmitAsync(async () =>
             {
                 var lines = request.Lines?.ToArray()!;
                 var signature = acceptance.Read(buyer.Id!, lines, request.AcceptanceToken);
-                return await useCase.ExecuteAsync(request.OperationId, lines, token, signature);
+                string? payment = null;
+                if (request.StripeSessionId is { } session)
+                    payment = await StripeEndpoints.RequirePaidAsync(session, buyer.Id!, lines, stripe, quotes, token);
+                var order = await useCase.ExecuteAsync(request.OperationId, lines, token, signature);
+                if (order is not null && payment is not null)
+                    await StripeEndpoints.RecordInOdooAsync(rpc, order, payment, token);
+                return order;
             }, context)).RequireAuthorization().Produces<Order>().Produces<PendingResponse>(202).Document("ConfirmOrder", "Confirmar una compra con clave idempotente y cotización aceptada", 400, 401, 403, 404, 409, 413, 415, 422, 503);
 
         app.MapPost("/api/checkout/operations/{id:guid}/retry", (Guid id, RetryAcceptedOrder useCase,
@@ -65,6 +74,8 @@ public static class CheckoutEndpoints
             return order is null ? Results.NotFound() : Results.Ok(order);
         }
         catch (BuyerRequiredException) { return Results.Unauthorized(); }
+        catch (PaymentNotCompletedException) { return Results.Problem(statusCode: 402, title: "El pago con tarjeta no se completó. No se creó el pedido."); }
+        catch (StripeUnavailableException) { return Results.Problem(statusCode: 503, title: "No se pudo verificar el pago con Stripe. Inténtalo nuevamente."); }
         catch (InvalidQuoteException) { return Results.Problem(statusCode: 409, title: "La cotización ya no es válida. Consulta primero el estado de tu operación."); }
         catch (ArgumentException) { return Results.Problem(statusCode: 400, title: "Pedido inválido"); }
         catch (OrderPriceChangedException) { return Results.Problem(statusCode: 409, title: "Los importes cambiaron. Revisa una nueva cotización antes de comprar."); }

@@ -98,6 +98,14 @@ builder.Services.AddScoped<FindProductImage>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentBuyer, HttpCurrentBuyer>();
 builder.Services.AddScoped<ECommerce.Application.Accounts.IRefreshTokenRedemptions, SqliteRefreshTokenRedemptions>();
+builder.Services.AddHttpClient("stripe", client =>
+{
+    client.BaseAddress = new Uri("https://api.stripe.com/");
+    client.Timeout = TimeSpan.FromSeconds(20);
+});
+var stripeSecret = builder.Configuration["Stripe:SecretKey"] ?? "";
+builder.Services.AddScoped(services => new ECommerce.WebApi.Payments.StripeCheckout(
+    services.GetRequiredService<IHttpClientFactory>().CreateClient("stripe"), stripeSecret));
 builder.Services.AddScoped(services => new OdooRpc(services.GetRequiredService<IHttpClientFactory>().CreateClient("odoo"), database, apiKey));
 builder.Services.AddScoped<SqliteOdooBuyerDirectory>();
 builder.Services.AddScoped<IOdooBuyerDirectory>(services => services.GetRequiredService<SqliteOdooBuyerDirectory>());
@@ -167,6 +175,7 @@ if (app.Environment.IsDevelopment() && !publicPreview) app.MapOpenApi();
 app.MapAccounts();
 app.MapOrderHistory();
 app.MapCheckout();
+ECommerce.WebApi.Payments.StripeEndpoints.MapStripePayments(app);
 app.MapGet("/health/live", () => Results.Ok(new { status = "alive" })).ExcludeFromDescription();
 app.MapGet("/health/ready", StoreReadiness.CheckAsync)
     .WithMetadata(new SensitiveResponse()).ExcludeFromDescription();
