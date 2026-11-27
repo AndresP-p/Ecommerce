@@ -2,6 +2,13 @@ $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $project
 $docker = (Get-Command docker.exe).Source
+if (-not (Test-Path -LiteralPath '.local/odoo-integration.json')) {
+    throw 'Computadora sin preparar: ejecuta una vez deployment/Setup-NewComputer.ps1'
+}
+if (-not (Test-Path -LiteralPath 'artifacts/dotnet-gallery/bin/ECommerce.WebApi/debug/ECommerce.WebApi.dll')) {
+    & dotnet build backend/src/ECommerce.WebApi --artifacts-path artifacts/dotnet-gallery -v q
+    if ($LASTEXITCODE -ne 0) { throw 'La API no compiló.' }
+}
 
 function Test-DockerEngine {
     $null = & $docker info --format '{{.ServerVersion}}' 2>$null
