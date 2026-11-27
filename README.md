@@ -4,6 +4,50 @@ Estado al 22 de noviembre de 2026. Flutter incluye catálogo, categorías, fotos
 
 Proyecto independiente de NorthWind y de CTT. La elección confirmada por Andrés es Flutter con Dart para el móvil; el PDF exige ASP.NET Core para la API y Odoo Community con PostgreSQL para la gestión comercial.
 
+## Computadora nueva (empezar aquí)
+
+### 1. Instalar estos programas (una sola vez)
+
+| Programa | Para qué | Comprobar con |
+| --- | --- | --- |
+| [Git](https://git-scm.com/) | Clonar el proyecto | `git --version` |
+| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | Odoo y PostgreSQL | `docker info` |
+| [.NET SDK 10](https://dotnet.microsoft.com/download) | API ASP.NET Core | `dotnet --list-sdks` → 10.x |
+| [Python 3](https://www.python.org/downloads/) (marcar «Add to PATH») | Scripts de instalación | `python --version` |
+| [Flutter](https://docs.flutter.dev/get-started/install/windows/mobile) (canal stable) | App móvil | `flutter doctor` |
+| [Android Studio](https://developer.android.com/studio) con Android SDK y Platform-Tools | Compilar para Android y `adb` | `adb version` |
+| [VS Code](https://code.visualstudio.com/) con la extensión **Flutter** | Ejecutar con F5 | — |
+
+Después de instalar Flutter y Android Studio, ejecutar `flutter doctor --android-licenses` y aceptar todo.
+
+### 2. Preparar el proyecto (una sola vez)
+
+Con Docker Desktop abierto, desde la carpeta del proyecto:
+
+```powershell
+git clone https://github.com/AndresP-p/Ecommerce.git
+cd Ecommerce
+powershell -ExecutionPolicy Bypass -File deployment/Setup-NewComputer.ps1
+```
+
+El script genera las contraseñas locales en `.local/` (no se suben a Git), crea la base de Odoo con
+Ventas, Inventario y el módulo `mobile_checkout`, crea la cuenta técnica de integración y su clave,
+compila la API y descarga los paquetes Flutter. Es seguro volver a ejecutarlo.
+
+- Odoo: http://127.0.0.1:18069, usuario `admin`, contraseña en `.local/odoo-admin.txt`.
+- La base empieza **vacía**: los productos, clientes y pedidos de otra computadora no se copian.
+  Cargar productos desde Odoo (Ventas → Productos) o con `python deployment/manage_catalog.py --help`.
+
+### 3. Uso diario
+
+1. Abrir Docker Desktop.
+2. Conectar el celular por USB con la depuración USB activada.
+3. En VS Code, elegir el celular en la barra inferior y presionar **F5** («App en mi celular»).
+   F5 levanta Odoo y la API, enlaza el celular (`adb reverse`) y compila la app.
+
+Sin F5: `powershell -ExecutionPolicy Bypass -File deployment/Start-LocalStore.ps1` (dejar la ventana
+abierta), luego `adb reverse tcp:18083 tcp:18083` y `cd mobile; flutter run`.
+
 ## Documentos de trabajo
 
 - [Investigación y fuentes oficiales](docs/INVESTIGACION.md): hallazgos, decisiones provisionales y límites de lo comprobado.
