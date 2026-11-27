@@ -7,6 +7,13 @@
       "command": "powershell.exe",
       "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/deployment/Prepare-PhoneDebug.ps1"],
       "problemMatcher": []
+    },
+    {
+      "label": "Preparar tienda por WiFi",
+      "type": "shell",
+      "command": "powershell.exe",
+      "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/deployment/Prepare-WifiDebug.ps1"],
+      "problemMatcher": []
     }
   ]
 }

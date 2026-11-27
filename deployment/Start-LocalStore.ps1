@@ -1,3 +1,4 @@
+param([string]$ListenAddress = '127.0.0.1')
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $project
@@ -38,6 +39,6 @@ try {
 }
 
 $env:Logging__LogLevel__Microsoft = 'Warning'
-& "$PSScriptRoot/Run-DevelopmentApi.ps1" -Port 18083 -ListenAddress 127.0.0.1 `
+& "$PSScriptRoot/Run-DevelopmentApi.ps1" -Port 18083 -ListenAddress $ListenAddress `
     -EntryPath 'artifacts/dotnet-gallery/bin/ECommerce.WebApi/debug/ECommerce.WebApi.dll'
 if ($LASTEXITCODE -ne 0) { throw 'La API de desarrollo se detuvo con un error.' }
