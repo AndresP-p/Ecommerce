@@ -31,6 +31,29 @@ class _LoginPageState extends State<LoginPage> {
   String? _emailError;
   String? _passwordError;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    for (final field in [_name, _surname, _email, _password]) {
+      field.addListener(_refreshSubmit);
+    }
+  }
+
+  void _refreshSubmit() {
+    if (mounted) setState(() {});
+  }
+
+  /// El botón principal solo se habilita cuando los campos obligatorios están completos.
+  bool get _canSubmit {
+    final emailReady = _email.text.trim().contains('@');
+    final passwordReady = _password.text.length >= (_creating ? 12 : 1);
+    final nameReady =
+        !_creating ||
+        (_name.text.trim().isNotEmpty && _surname.text.trim().isNotEmpty);
+    return !_busy && emailReady && passwordReady && nameReady;
+  }
+
   @override
   void dispose() {
     _name.dispose();
@@ -145,6 +168,7 @@ class _LoginPageState extends State<LoginPage> {
                   controller: _name,
                   inputFormatters: InputRules.name,
                   maxLength: 120,
+                  enabled: !_busy,
                   autofillHints: const [AutofillHints.givenName],
                   decoration: const InputDecoration(labelText: 'Nombre'),
                 ),
@@ -227,7 +251,7 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                 ),
               FilledButton(
-                onPressed: _busy ? null : _submit,
+                onPressed: _canSubmit ? _submit : null,
                 child: Text(
                   _busy
                       ? 'Procesando…'
