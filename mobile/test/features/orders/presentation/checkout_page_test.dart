@@ -99,6 +99,7 @@ void main() {
         'buyer@example.com',
       );
       await tester.enterText(find.byKey(const Key('password')), 'Secret123!');
+      await tester.pump();
       await tester.tap(find.text('Iniciar sesión'));
       await tester.pumpAndSettle();
       expect(preparations, 1);

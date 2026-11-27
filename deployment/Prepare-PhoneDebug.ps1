@@ -1,8 +1,8 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 # Deja Docker, Odoo y la API listos y enlaza el celular por USB antes de F5.
 $health = 'http://127.0.0.1:18083/health/ready'
 function Test-Api {
-    try { (Invoke-WebRequest -Uri $health -UseBasicParsing -TimeoutSec 5).StatusCode -eq 200 } catch { $false }
+    try { (Invoke-WebRequest -Uri $health -UseBasicParsing -TimeoutSec 20).StatusCode -eq 200 } catch { $false }
 }
 if (-not (Test-Api)) {
     Write-Host 'Iniciando Docker, Odoo y la API (puede tardar 1-3 min)...'

@@ -27,21 +27,11 @@ void main() {
         find.byKey(const Key('email')),
         'buyer@example.com',
       );
-      await tester.tap(find.text('Iniciar sesión'));
       await tester.pump();
       expect(
-        tester
-            .widget<TextField>(find.byKey(const Key('email')))
-            .decoration!
-            .errorText,
+        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
         isNull,
-      );
-      expect(
-        tester
-            .widget<TextField>(find.byKey(const Key('password')))
-            .decoration!
-            .errorText,
-        'Escribe tu contraseña.',
+        reason: 'Sin contraseña el botón debe estar deshabilitado.',
       );
       expect(calls, 0);
     },
@@ -62,8 +52,10 @@ void main() {
           ),
         ),
       );
-      await tester.tap(find.text('Iniciar sesión'));
-      await tester.pump();
+      expect(
+        tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+        isNull,
+      );
       expect(calls, 0);
       await tester.enterText(
         find.byKey(const Key('email')),
@@ -73,6 +65,7 @@ void main() {
         find.byKey(const Key('password')),
         'RealPassword!42',
       );
+      await tester.pump();
       await tester.tap(find.text('Iniciar sesión'));
       await tester.pump();
       expect(calls, 1);
@@ -119,7 +112,11 @@ void main() {
       find.byKey(const Key('password')),
       'RealPassword!42',
     );
-    await tester.tap(find.text('Crear cuenta').first);
+    final submit = find.widgetWithText(FilledButton, 'Crear cuenta');
+    await tester.ensureVisible(submit);
+    await tester.pump();
+    expect(tester.widget<FilledButton>(submit).onPressed, isNotNull);
+    await tester.tap(submit);
     await tester.pump();
     expect(find.text('Cuenta creada. Ya puedes iniciar sesión.'), findsNothing);
     registered.complete();

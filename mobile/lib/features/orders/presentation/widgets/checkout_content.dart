@@ -128,7 +128,7 @@ class CheckoutContent extends StatelessWidget {
                         switch (paymentMethod) {
                           PaymentMethod.bankTransfer =>
                             'Por favor realiza la transferencia a Banco Pichincha Cta. Cte. #2100876543 e incluye tu código ${receipt.reference}.',
-                          PaymentMethod.creditCard => 'Transacción autorizada exitosamente mediante pasarela de pagos segura.',
+                          PaymentMethod.creditCard => 'Pedido registrado con pago con tarjeta. La tienda te contactará para completar el cobro.',
                           PaymentMethod.cashOnDelivery => 'Pago contra entrega registrado. Ten listo el valor en efectivo al recibir tu calzado.',
                         },
                         style: const TextStyle(

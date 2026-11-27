@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 # Deja la API accesible por la red WiFi local y escribe la URL que se compila en la app.
 $project = Split-Path -Parent $PSScriptRoot
 $port = 18083
@@ -38,7 +38,7 @@ if (-not $listening) {
 }
 $deadline = (Get-Date).AddMinutes(6)
 while ($true) {
-    try { if ((Invoke-WebRequest "http://${ip}:$port/health/ready" -UseBasicParsing -TimeoutSec 5).StatusCode -eq 200) { break } } catch { }
+    try { if ((Invoke-WebRequest "http://${ip}:$port/health/ready" -UseBasicParsing -TimeoutSec 20).StatusCode -eq 200) { break } } catch { }
     if ((Get-Date) -ge $deadline) { throw 'La API no respondió por la IP WiFi. Revisa la ventana minimizada de PowerShell.' }
     Start-Sleep -Seconds 4
 }
