@@ -9,3 +9,4 @@ artifacts/
 **/appsettings.Local.json
 .env
 **/__pycache__/
+mobile/.wifi-api.json
