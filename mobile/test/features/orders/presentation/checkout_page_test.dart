@@ -37,11 +37,8 @@ void main() {
     final content = find.byType(CheckoutContent);
     final original = tester.element(content);
     final card = find.text('Tarjeta de Crédito / Débito');
-    await tester.scrollUntilVisible(
-      card,
-      180,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(card);
+    await tester.pumpAndSettle();
     await tester.tap(card);
     await tester.pumpAndSettle();
     expect(tester.element(content), same(original));

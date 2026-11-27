@@ -71,6 +71,7 @@ void main() {
         find.byKey(const Key('password')),
         'StrongPassword1!',
       );
+      await tester.pump();
       await tester.tap(find.widgetWithText(FilledButton, 'Iniciar sesión'));
       await tester.pump();
       expect(find.byType(NavigationBar), findsNothing);
@@ -111,6 +112,7 @@ void main() {
         find.byKey(const Key('password')),
         'StrongPassword1!',
       );
+      await tester.pump();
       await tester.tap(find.widgetWithText(FilledButton, 'Iniciar sesión'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Pedidos'));
