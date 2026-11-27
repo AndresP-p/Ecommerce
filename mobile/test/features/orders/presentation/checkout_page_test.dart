@@ -13,14 +13,13 @@ import 'package:ecommerce_mobile/features/orders/application/purchase_intents.da
 import 'package:ecommerce_mobile/features/cart/domain/cart.dart';
 import 'package:ecommerce_mobile/features/catalog/domain/entities/product.dart';
 import 'package:ecommerce_mobile/features/orders/presentation/pages/checkout_page.dart';
-import 'package:ecommerce_mobile/features/orders/presentation/widgets/checkout_content.dart';
 import 'package:ecommerce_mobile/shared/presentation/app_theme.dart';
 
 const _operation = '4a2b581d-3bd3-41ba-8a30-c77155701983';
 const _session = Session('access', 'refresh', 3600);
 
 void main() {
-  testWidgets('card selection expands fields without replacing checkout', (
+  testWidgets('checkout offers only secure Stripe card payment', (
     tester,
   ) async {
     final gateway = _Gateway();
@@ -34,15 +33,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    final content = find.byType(CheckoutContent);
-    final original = tester.element(content);
-    final card = find.text('Tarjeta de Crédito / Débito');
-    await tester.ensureVisible(card);
-    await tester.pumpAndSettle();
-    await tester.tap(card);
-    await tester.pumpAndSettle();
-    expect(tester.element(content), same(original));
-    expect(find.text('Número de tarjeta'), findsOneWidget);
+    final stripe = find.text('Pago seguro con Stripe');
+    await tester.ensureVisible(stripe);
+    expect(stripe, findsOneWidget);
+    expect(find.byType(RadioListTile<Object>), findsNothing);
     expect(gateway.quotes, 1);
   });
   testWidgets('empty cart recovery explicitly reports no pending purchase', (
@@ -294,8 +288,9 @@ final class _Gateway implements Checkout {
     Session session,
     String operationId,
     List<CheckoutLine> lines,
-    String acceptanceToken,
-  ) {
+    String acceptanceToken, {
+    String? stripeSessionId,
+  }) {
     confirmations++;
     return sent.future;
   }

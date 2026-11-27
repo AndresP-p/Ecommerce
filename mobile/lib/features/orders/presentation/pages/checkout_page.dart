@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../account/application/session.dart';
+import '../../application/card_payments.dart';
 import '../../application/checkout.dart';
 import '../../application/purchase_confirmation.dart';
 import '../../application/purchase_intents.dart';
-import '../../domain/payment_method.dart';
 import '../../../cart/domain/cart.dart';
 import '../widgets/checkout_content.dart';
 import '../../../../shared/presentation/app_motion.dart';
@@ -39,22 +39,12 @@ class _CheckoutPageState extends State<CheckoutPage> {
   CheckoutQuote? _quote;
   CheckoutOutcome? _outcome;
   PurchaseIntent? _intent;
+  CardPaymentSession? _cardSession;
   String? _error;
   bool _busy = false, _submitting = false;
-  PaymentMethod _paymentMethod = PaymentMethod.bankTransfer;
-  final _transferRefController = TextEditingController();
-  final _cardNumberController = TextEditingController();
-  final _cardHolderController = TextEditingController();
-  final _cardExpiryController = TextEditingController();
-  final _cardCvvController = TextEditingController();
 
   @override
   void dispose() {
-    _transferRefController.dispose();
-    _cardNumberController.dispose();
-    _cardHolderController.dispose();
-    _cardExpiryController.dispose();
-    _cardCvvController.dispose();
     super.dispose();
   }
 
@@ -88,7 +78,46 @@ class _CheckoutPageState extends State<CheckoutPage> {
   Future<void> _confirm() async {
     final quote = _quote;
     if (quote == null || _busy || !await _askToPay(quote)) return;
+    if (_paysWithCard) return _startCardPayment();
     await _submit();
+  }
+
+  bool get _paysWithCard => widget.confirmation.cardPayments != null;
+
+  /// Abre la página segura de Stripe con el total calculado por Odoo.
+  Future<void> _startCardPayment() => _run(() async {
+    final payments = widget.confirmation.cardPayments!;
+    final card = await payments.start(widget.session, _lines);
+    _cardSession = card;
+    await payments.open(card.url);
+  });
+
+  /// Crea el pedido solo si Stripe confirma que el pago se completó.
+  Future<void> _finishCardPayment() async {
+    final card = _cardSession;
+    if (card == null) return;
+    var paid = false;
+    await _run(() async {
+      paid = await widget.confirmation.cardPayments!.isPaid(widget.session, card.id);
+    });
+    if (!mounted) return;
+    if (!paid) {
+      if (_error == null) _showPaymentPending(card);
+      return;
+    }
+    await _submit(stripeSessionId: card.id);
+  }
+
+  void _showPaymentPending(CardPaymentSession card) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('Stripe aún no confirma el pago. Termina el pago y vuelve a tocar «Ya pagué».'),
+        action: SnackBarAction(
+          label: 'Abrir pago',
+          onPressed: () => widget.confirmation.cardPayments!.open(card.url),
+        ),
+      ),
+    );
   }
 
   Future<bool> _askToPay(CheckoutQuote quote) {
@@ -101,7 +130,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
       details: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('$units ${units == 1 ? 'unidad' : 'unidades'} · ${_paymentMethod.title}'),
+          Text('$units ${units == 1 ? 'unidad' : 'unidades'} · Tarjeta (Stripe)'),
           const SizedBox(height: 8),
           Text(
             'Total: $total',
@@ -116,10 +145,16 @@ class _CheckoutPageState extends State<CheckoutPage> {
     );
   }
 
-  Future<void> _submit() => _run(() async {
+  Future<void> _submit({String? stripeSessionId}) => _run(() async {
     final quote = _quote;
     if (quote == null) return;
-    _outcome = await widget.confirmation.confirm(widget.session, _lines, quote);
+    _outcome = await widget.confirmation.confirm(
+      widget.session,
+      _lines,
+      quote,
+      stripeSessionId: stripeSessionId,
+    );
+    _cardSession = null;
     if (mounted) _intent = await widget.confirmation.pending();
   }, submitting: true);
 
@@ -191,6 +226,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
         CheckoutState.pending,
       );
       _error = 'Tienes un pedido pendiente. Comprueba su estado antes de hacer otro.';
+    } on CardPaymentFailure {
+      _cardSession = null;
+      _error = 'No pudimos abrir el pago con tarjeta. Inténtalo de nuevo o elige otro método.';
     } on PurchaseStorageFailure {
       _error = 'No pudimos abrir la compra guardada. Inténtalo de nuevo.';
     } on PurchaseBusy {
@@ -218,6 +256,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
     if (_outcome?.state == CheckoutState.pending) {
       return ('Comprobar pedido', _retry);
     }
+    if (_cardSession != null) return ('Ya pagué · Finalizar pedido', _finishCardPayment);
     if (_quote != null) return ('Confirmar pedido', _confirm);
     return (
       'Volver al carrito',
@@ -250,13 +289,6 @@ class _CheckoutPageState extends State<CheckoutPage> {
               outcome: _outcome,
               error: _error,
               busy: _busy,
-              paymentMethod: _paymentMethod,
-              onPaymentMethodChanged: (method) => setState(() => _paymentMethod = method),
-              transferRefController: _transferRefController,
-              cardNumberController: _cardNumberController,
-              cardHolderController: _cardHolderController,
-              cardExpiryController: _cardExpiryController,
-              cardCvvController: _cardCvvController,
             ),
           ),
         ),

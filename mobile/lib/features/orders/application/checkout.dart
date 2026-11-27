@@ -8,8 +8,9 @@ abstract interface class Checkout {
     Session session,
     String operationId,
     List<CheckoutLine> lines,
-    String acceptanceToken,
-  );
+    String acceptanceToken, {
+    String? stripeSessionId,
+  });
   Future<CheckoutOutcome?> status(Session session, String operationId);
   Future<CheckoutOutcome> retry(Session session, String operationId);
 }

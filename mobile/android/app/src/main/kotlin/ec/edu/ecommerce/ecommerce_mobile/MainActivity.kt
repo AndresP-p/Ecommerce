@@ -33,6 +33,19 @@ class MainActivity : FlutterActivity() {
                             }
                         }
                     }
+                    "openPayment" -> {
+                        val uri = (call.arguments as? String)?.let(Uri::parse)
+                        if (uri?.scheme != "https" || uri.encodedAuthority != "checkout.stripe.com") {
+                            result.error("invalid_payment", "Invalid payment URL", null)
+                        } else {
+                            try {
+                                startActivity(Intent(Intent.ACTION_VIEW, uri))
+                                result.success(null)
+                            } catch (_: ActivityNotFoundException) {
+                                result.error("browser_missing", "No browser available", null)
+                            }
+                        }
+                    }
                     else -> result.notImplemented()
                 }
             }

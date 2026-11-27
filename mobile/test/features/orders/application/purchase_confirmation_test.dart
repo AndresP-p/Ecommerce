@@ -204,8 +204,9 @@ final class _Checkout implements Checkout {
     Session session,
     String operationId,
     List<CheckoutLine> lines,
-    String acceptanceToken,
-  ) async {
+    String acceptanceToken, {
+    String? stripeSessionId,
+  }) async {
     confirmations++;
     operation = operationId;
     return CheckoutOutcome(operationId, CheckoutState.pending);

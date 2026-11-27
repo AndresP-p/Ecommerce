@@ -1,4 +1,5 @@
 import '../../account/application/session.dart';
+import 'card_payments.dart';
 import 'checkout.dart';
 import 'purchase_intents.dart';
 
@@ -27,9 +28,13 @@ final class PurchaseConfirmation {
     required this.scope,
     required this.buyerId,
     required this.newOperationId,
+    this.cardPayments,
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
   final Checkout checkout;
+
+  /// Null cuando el pago con tarjeta no está disponible.
+  final CardPayments? cardPayments;
   final PurchaseIntents intents;
   final String scope, buyerId;
   final String Function() newOperationId;
@@ -39,8 +44,9 @@ final class PurchaseConfirmation {
   Future<CheckoutOutcome> confirm(
     Session session,
     List<CheckoutLine> lines,
-    CheckoutQuote quote,
-  ) async {
+    CheckoutQuote quote, {
+    String? stripeSessionId,
+  }) async {
     return _exclusive(() async {
       if (!quote.expiresAt.isAfter(_now().toUtc())) {
         throw const CheckoutFailure(CheckoutFailureKind.reviewRequired);
@@ -58,6 +64,7 @@ final class PurchaseConfirmation {
         reserved.operationId,
         reserved.lines,
         quote.acceptanceToken,
+        stripeSessionId: stripeSessionId,
       );
     });
   }

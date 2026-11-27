@@ -61,8 +61,9 @@ final class HttpCheckout implements Checkout {
     Session session,
     String operationId,
     List<CheckoutLine> lines,
-    String acceptanceToken,
-  ) {
+    String acceptanceToken, {
+    String? stripeSessionId,
+  }) {
     validateOperationId(operationId);
     if (acceptanceToken.isEmpty || acceptanceToken.length > 16384) {
       throw ArgumentError('Invalid acceptance');
@@ -75,6 +76,7 @@ final class HttpCheckout implements Checkout {
         'operationId': operationId,
         'lines': _lines(lines),
         'acceptanceToken': acceptanceToken,
+        'stripeSessionId': ?stripeSessionId,
       },
     );
   }

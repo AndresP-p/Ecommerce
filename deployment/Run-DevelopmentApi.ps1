@@ -32,8 +32,17 @@ $env:Odoo__Database = 'ecommerce_odoo'
 $env:Odoo__ApiKey = $credentials.key
 $env:Identity__ConnectionString = 'Data Source=' + (Join-Path $projectRoot '.local/android-buyers-development.db')
 $env:Identity__Initialize = 'true'
+# Stripe (opcional): la clave secreta se descifra con DPAPI solo para este proceso.
+$stripeFile = Join-Path $projectRoot '.local/stripe.json'
+if (Test-Path -LiteralPath $stripeFile) {
+    $stripe = Get-Content -Raw -LiteralPath $stripeFile | ConvertFrom-Json
+    $secure = ConvertTo-SecureString $stripe.secret_key_protected
+    $env:Stripe__SecretKey = [Runtime.InteropServices.Marshal]::PtrToStringBSTR(
+        [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure))
+}
 try {
     & dotnet $entry
 } finally {
     Remove-Item Env:Odoo__ApiKey -ErrorAction SilentlyContinue
+    Remove-Item Env:Stripe__SecretKey -ErrorAction SilentlyContinue
 }
