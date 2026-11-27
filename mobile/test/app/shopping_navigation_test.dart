@@ -87,6 +87,11 @@ void main() {
     );
     restored.complete(const Session('restored', 'renewed', 3600));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Cerrar sesión en todos los dispositivos'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(
       find.text('Cerrar sesión en todos los dispositivos'),
       findsOneWidget,
@@ -126,6 +131,11 @@ void main() {
       await tester.tap(find.text('Reintentar sesión'));
       await tester.pumpAndSettle();
       expect(attempts, 2);
+      await tester.scrollUntilVisible(
+        find.text('Cerrar sesión en todos los dispositivos'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
       expect(
         find.text('Cerrar sesión en todos los dispositivos'),
         findsOneWidget,
