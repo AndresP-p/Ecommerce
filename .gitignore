@@ -1,4 +1,8 @@
 .local/
+/.agents/
+/.claude/
+/.codex/
+**/SKILL.md
 **/bin/
 **/obj/
 **/.dart_tool/
